@@ -110,3 +110,22 @@ sys_uptime(void)
   release(&tickslock);
   return xticks;
 }
+
+
+//
+uint64
+sys_pgpte(void)
+{
+  uint64 va;
+  argaddr(0, &va);
+
+  struct proc *p = myproc();
+
+  pte_t *pte = walk(p->pagetable, va, 0);
+
+  if (pte == 0 || (*pte & PTE_V) == 0)
+    return 0;
+
+  return *pte;
+}
+
