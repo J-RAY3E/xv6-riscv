@@ -129,3 +129,12 @@ sys_pgpte(void)
   return *pte;
 }
 
+uint64
+sys_print_pgtbl(void)
+{
+
+  struct proc *p = myproc();
+  vmprint(p->pagetable,0);
+
+  return 0;
+}

@@ -489,3 +489,28 @@ ismapped(pagetable_t pagetable, uint64 va)
   }
   return 0;
 }
+
+// There is 512 PTE  entries in a pagetable
+// iter for a all root entries to get all the va values
+// int depth reprents the depth of the TABLE TREE where 0 is the root and 2
+void
+vmprint(pagetable_t pagetable,int depth){
+
+  for(int i = 0 ; i < 512; i++){
+
+    pte_t pte = pagetable[i];
+    if ((pte & PTE_V ) == 0){
+      continue;
+    }
+    uint64 child = PTE2PA(pte);
+    for(int d = 0; d <= depth; d++){
+      printk(" ");
+      printk("...");
+    }
+    printk("%d: pte 0x%lx pa 0x%lx\n",i,pte,child);
+    if ((pte & (PTE_R | PTE_W | PTE_X)) == 0){
+      vmprint((pagetable_t)child, depth+1);
+    }
+  }
+
+}

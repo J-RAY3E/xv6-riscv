@@ -22,4 +22,5 @@
 #define SYS_close  21
 #define SYS_sync   22
 #define SYS_pgpte  23
+#define SYS_print_pgtbl 24
 

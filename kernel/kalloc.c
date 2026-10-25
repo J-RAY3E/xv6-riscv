@@ -18,15 +18,17 @@ struct run {
   struct run *next;
 };
 
+// We define the struct list for normal pages and superpages
 struct {
   struct spinlock lock;
   struct run *freelist;
-} kmem;
+} kmem,supkmem;
 
 void
 kinit()
 {
-  initlock(&kmem.lock, "kmem");
+  initlock(&kmem.lock, "kmem");\
+
   freerange(end, (void *)PHYSTOP);
 }
 
@@ -78,5 +80,20 @@ kalloc(void)
 
   if (r)
     memset((char *)r, 5, PGSIZE); // fill with junk
+  return (void *)r;
+}
+
+
+void *
+superkalloc(void){ 
+
+  struct run *r;
+  acquire(&supkmem.lock);
+  r = supkmem.freelist;
+  if (r)
+    supkmem.freelist = r->next;
+  release(&supkmem.lock);
+  if (r)
+
   return (void *)r;
 }
