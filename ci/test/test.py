@@ -83,3 +83,51 @@ class PatternTest(Test):
             assert_matches(line, pattern)
         end = datetime.now()
         return TestResult(duration=end - begin)
+
+
+class PatternSearchTest(Test):
+    def __init__(self, name: str, timeout: timedelta,
+                       stop_pattern: str,
+                       required_patterns: list[str] = None,
+                       forbidden_patterns: list[str] = None):
+        super().__init__(name, timeout)
+        self.stop_pattern = re.compile(stop_pattern)
+        self.required_patterns = [
+            re.compile(pattern) for pattern in (required_patterns or [])
+        ]
+        self.forbidden_patterns = [
+            re.compile(pattern) for pattern in (forbidden_patterns or [])
+        ]
+
+    def expect(self, out: RWStream) -> TestResult:
+        begin = datetime.now()
+        found = [False] * len(self.required_patterns)
+
+        while True:
+            line = out.readline()
+            if line.startswith("$ "):
+                line = line[2:]
+
+            for pattern in self.forbidden_patterns:
+                if pattern.search(line):
+                    raise ValueError(
+                        f"Unexpected {line = }, matched forbidden {pattern.pattern = }"
+                    )
+
+            for i, pattern in enumerate(self.required_patterns):
+                if pattern.search(line):
+                    found[i] = True
+
+            if self.stop_pattern.search(line):
+                break
+
+        missing = [
+            pattern.pattern
+            for pattern, present in zip(self.required_patterns, found)
+            if not present
+        ]
+        if missing:
+            raise ValueError(f"Missing expected lines: {missing}")
+
+        end = datetime.now()
+        return TestResult(duration=end - begin)

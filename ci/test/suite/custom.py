@@ -1,7 +1,7 @@
 from datetime import timedelta
 
-from test import PatternTest
-from suite.simple import SimpleSuite
+from test import PatternTest, PatternSearchTest
+from suite.simple import ProgramSuite, SimpleSuite
 
 
 DUMPTESTS = SimpleSuite(
@@ -288,4 +288,55 @@ LAZYTESTS = SimpleSuite(
         )
     ],
     epilogue = ["ALL TESTS PASSED"],
+)
+
+
+PGTBLTEST = ProgramSuite(
+    name = "pgtbltest",
+    tests = [
+        PatternSearchTest(
+            name = "page table printing",
+            timeout = timedelta(seconds = 30),
+            stop_pattern = r"^ \.\.\. \.\.\. \.\.\.511: pte ",
+            required_patterns = [
+                r"^va 0 pte 0x[0-9A-Fa-f]+ pa 0x[0-9A-Fa-f]+ perm 0x[0-9A-Fa-f]+$",
+                r"^va 4000 pte 0x0 pa 0x0 perm 0x0$",
+                r"^va 0x3FFFFFC000 pte 0x[0-9A-Fa-f]+ pa 0x[0-9A-Fa-f]+ perm 0x13$",
+                r"^va 0x3FFFFFD000 pte 0x0 pa 0x0 perm 0x0$",
+                r"^va 0x3FFFFFE000 pte 0x[0-9A-Fa-f]+ pa 0x[0-9A-Fa-f]+ perm 0xC7$",
+                r"^va 0x3FFFFFF000 pte 0x[0-9A-Fa-f]+ pa 0x[0-9A-Fa-f]+ perm 0x4B$",
+                r"^This is the pid of the process (\d+) == \1$",
+                r"^ \.\.\. \.\.\. \.\.\.508: pte ",
+                r"^ \.\.\. \.\.\. \.\.\.510: pte ",
+                r"^ \.\.\. \.\.\. \.\.\.511: pte ",
+            ],
+            forbidden_patterns = [
+                r"^usertrap\(\): unexpected",
+            ],
+        ),
+    ],
+)
+
+
+HPGTBLTEST = ProgramSuite(
+    name = "hpgtbltest",
+    tests = [
+        PatternSearchTest(
+            name = "superpage tests",
+            timeout = timedelta(seconds = 60),
+            stop_pattern = r"^pgtbltest: all tests succeeded$",
+            required_patterns = [
+                r"^superpg_fork: OK$",
+                r"^superpg_free: OK$",
+                r"^superpg_align: OK$",
+                r"^superpg_split: OK$",
+                r"^superpg_fallback: OK$",
+                r"^superpg_fork_fallback: OK$",
+                r"^superpg_copy: OK$",
+            ],
+            forbidden_patterns = [
+                r"^pgtbltest: .* failed",
+            ],
+        ),
+    ],
 )

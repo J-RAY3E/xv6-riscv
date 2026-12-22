@@ -5,6 +5,18 @@ from stream import RWStream
 from xv6 import Xv6
 
 
+class ProgramSuite(TestSuite):
+    def __init__(self, name: str, tests: list[Test]):
+        self.name = name
+        self.tests = tests
+
+    def start(self, stream: RWStream):
+        Xv6(stream).run(self.name)
+
+    def expect(self, stream: RWStream):
+        expect(stream, self.tests)
+
+
 class SimpleSuite(TestSuite):
     def __init__(self, name: str, prologue: list[str], tests: list[Test], epilogue: list[str]):
         self.name = name
