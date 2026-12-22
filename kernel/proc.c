@@ -132,6 +132,13 @@ found:
     return 0;
   }
 
+  if ((p->usyscall = (struct usyscall *)kalloc()) == 0) {
+    freeproc(p);
+    release(&p->lock);
+    return 0;
+  }
+  p->usyscall->pid = p->pid;
+
   // An empty user page table.
   p->pagetable = proc_pagetable(p);
   if (p->pagetable == 0) {
@@ -161,6 +168,9 @@ freeproc(struct proc *p)
   if (p->pagetable)
     proc_freepagetable(p->pagetable, p->sz);
   p->pagetable = 0;
+  if (p->usyscall)
+    kfree((void *)p->usyscall);
+  p->usyscall = 0;
   p->sz = 0;
   p->pid = 0;
   p->name[0] = 0;
@@ -201,6 +211,13 @@ proc_pagetable(struct proc *p)
     return 0;
   }
 
+  if (mappages(pagetable, USYSCALL, PGSIZE, (uint64)p->usyscall,
+               PTE_R | PTE_U) < 0) {
+    uvmunmap(pagetable, USYSCALL, 1, 0);
+    uvmfree(pagetable, 0);
+    return 0;
+  }
+
   return pagetable;
 }
 
@@ -211,6 +228,7 @@ proc_freepagetable(pagetable_t pagetable, uint64 sz)
 {
   uvmunmap(pagetable, TRAMPOLINE, 1, 0);
   uvmunmap(pagetable, TRAPFRAME, 1, 0);
+  uvmunmap(pagetable, USYSCALL, 1, 0);
   uvmfree(pagetable, sz);
 }
 
@@ -698,4 +716,63 @@ procdump(void)
     printk("%d %s %s", p->pid, state, p->name);
     printk("\n");
   }
+}
+
+void
+dump(void)
+{
+
+  struct proc *p = myproc();
+  struct trapframe *tf = p->trapframe;
+
+  const char *names[] = {"s2", "s3", "s4", "s5",  "s6",
+                         "s7", "s8", "s9", "s10", "s11"};
+
+  uint64 values[] = {tf->s2, tf->s3, tf->s4, tf->s5,  tf->s6,
+                     tf->s7, tf->s8, tf->s9, tf->s10, tf->s11};
+
+  for (int i = 0; i < 10; i++)
+    printk("%s = %ld\n", names[i], values[i]);
+}
+
+int
+proc_get_reg(int pid, int reg, uint64 *value)
+{
+  struct proc *caller = myproc();
+  struct proc *p;
+
+  // wait_lock protects p->parent and must be acquired before p->lock.
+  acquire(&wait_lock);
+  for (p = proc; p < &proc[NPROC]; p++) {
+    acquire(&p->lock);
+    if (p->state != UNUSED && p->pid == pid)
+      break;
+    release(&p->lock);
+  }
+
+  if (p == &proc[NPROC]) {
+    release(&wait_lock);
+    return -2;
+  }
+
+  if (p != caller && p->parent != caller) {
+    release(&p->lock);
+    release(&wait_lock);
+    return -1;
+  }
+
+  if (reg < 2 || reg > 11) {
+    release(&p->lock);
+    release(&wait_lock);
+    return -3;
+  }
+
+  struct trapframe *tf = p->trapframe;
+  uint64 values[] = {tf->s2, tf->s3, tf->s4, tf->s5,  tf->s6,
+                     tf->s7, tf->s8, tf->s9, tf->s10, tf->s11};
+  *value = values[reg - 2];
+
+  release(&p->lock);
+  release(&wait_lock);
+  return 0;
 }

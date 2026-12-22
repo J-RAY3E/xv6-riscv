@@ -2,7 +2,7 @@ from argparse import ArgumentParser
 import sys
 
 from suite.usertests import Xv6UserTestSuite
-from suite.custom import DUMPTESTS, DUMP2TESTS, ALLOCTEST, COWTEST, LAZYTESTS
+from suite.custom import DUMPTESTS, DUMP2TESTS, ALLOCTEST, COWTEST, LAZYTESTS, PGTBLTEST, HPGTBLTEST
 from test import assert_eq
 from qemu import Qemu
 
@@ -16,6 +16,8 @@ SUITES = {
         ALLOCTEST,
         COWTEST,
         LAZYTESTS,
+        PGTBLTEST,
+        HPGTBLTEST,
     )
 }
 

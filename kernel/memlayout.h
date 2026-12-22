@@ -1,4 +1,6 @@
 // Physical memory layout
+#ifndef MEMLAYOUT_H
+#define MEMLAYOUT_H
 
 // qemu -machine virt is set up like this,
 // based on qemu's hw/riscv/virt.c:
@@ -43,6 +45,9 @@
 #define KERNBASE 0x80000000L
 #define PHYSTOP  (KERNBASE + 128 * 1024 * 1024)
 
+// LAB_PTBL
+#define SPGSTART (PHYSTOP - 512 * PGSIZE * 4)
+
 // map the trampoline page to the highest address,
 // in both user and kernel space.
 #define TRAMPOLINE (MAXVA - PGSIZE)
@@ -61,3 +66,15 @@
 //   TRAPFRAME (p->trapframe, used by the trampoline)
 //   TRAMPOLINE (the same page as in the kernel)
 #define TRAPFRAME (TRAMPOLINE - PGSIZE)
+
+// Keep TRAPFRAME - PGSIZE free: usertests' lazy_sbrk grows the heap up to it.
+// USYSCALL is placed one page lower.
+#define USYSCALL (TRAPFRAME - 2 * PGSIZE)
+
+#ifndef __ASSEMBLER__
+struct usyscall {
+  int pid; // Process ID
+};
+#endif
+
+#endif // MEMLAYOUT_H

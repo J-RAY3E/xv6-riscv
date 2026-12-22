@@ -25,6 +25,12 @@ char *sys_sbrk(int, int);
 int pause(int);
 int uptime(void);
 int sync(void);
+// dump
+void dump(void);
+int dump2(int pid, int reg, uint64 *value);
+/// PTLB_LAB
+uint64 pgpte(void *va);
+uint64 print_pgtbl(void);
 
 // ulib.c
 int stat(const char *, struct stat *);
@@ -40,6 +46,8 @@ int memcmp(const void *, const void *, uint);
 void *memcpy(void *, const void *, uint);
 char *sbrk(int);
 char *sbrklazy(int);
+/// PTLB_LAB
+int ugetpid(void);
 
 // printf.c
 void fprintf(int, const char *, ...) __attribute__((format(printf, 2, 3)));

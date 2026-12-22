@@ -24,7 +24,10 @@ class Qemu(RWStream):
         self.__proccess.terminate()
 
     def readline(self):
-        return self.__proccess.stdout.readline()[:-1]
+        line = self.__proccess.stdout.readline()
+        if line == "":
+            raise EOFError("QEMU exited")
+        return line[:-1]
 
     def writeline(self, line):
         print(f"{line}\n", file=self.__proccess.stdin, flush=True)
