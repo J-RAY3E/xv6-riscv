@@ -111,17 +111,17 @@ sys_uptime(void)
   return xticks;
 }
 
-
 //
 uint64
 sys_pgpte(void)
 {
   uint64 va;
+  int level;
   argaddr(0, &va);
 
   struct proc *p = myproc();
 
-  pte_t *pte = walk(p->pagetable, va, 0);
+  pte_t *pte = walk_level(p->pagetable, va, &level);
 
   if (pte == 0 || (*pte & PTE_V) == 0)
     return 0;
@@ -134,7 +134,36 @@ sys_print_pgtbl(void)
 {
 
   struct proc *p = myproc();
-  vmprint(p->pagetable,0);
+  vmprint(p->pagetable, 0);
+
+  return 0;
+}
+
+uint64
+sys_dump(void)
+{
+  dump();
+  return 0;
+}
+
+uint64
+sys_dump2(void)
+{
+  int pid, reg;
+  uint64 user_dst, value;
+  struct proc *caller = myproc();
+
+  argint(0, &pid);
+  argint(1, &reg);
+  argaddr(2, &user_dst);
+
+  int result = proc_get_reg(pid, reg, &value);
+  if (result < 0)
+    return result;
+
+  if (copyout(caller->pagetable, caller->sz, user_dst, (char *)&value,
+              sizeof(value)) < 0)
+    return -4;
 
   return 0;
 }

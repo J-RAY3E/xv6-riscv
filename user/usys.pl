@@ -44,4 +44,6 @@ entry("pause");
 entry("uptime");
 entry("sync");
 entry("pgpte");
-entry("print_pgtbl")
+entry("print_pgtbl");
+entry("dump");
+entry("dump2");

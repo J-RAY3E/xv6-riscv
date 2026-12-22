@@ -25,6 +25,9 @@ char *sys_sbrk(int, int);
 int pause(int);
 int uptime(void);
 int sync(void);
+// dump
+void dump(void);
+int dump2(int pid, int reg, uint64 *value);
 /// PTLB_LAB
 uint64 pgpte(void *va);
 uint64 print_pgtbl(void);
